@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OptiMeal - Student App</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍽️</text></svg>">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- MODERN MOBILE-FIRST CSS --- */
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background-color: #e4e9f2; /* Soft modern gray/blue background */
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+        .container { 
+            background: white; 
+            width: 100%; 
+            max-width: 380px; /* Perfect smartphone width */
+            padding: 35px 25px; 
+            border-radius: 24px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1); 
+            text-align: center;
+        }
+
+        h1 { color: #2d3436; font-size: 26px; margin: 0 0 5px 0; font-weight: 600; }
+        p.subtitle { color: #636e72; font-size: 14px; margin-bottom: 25px; }
+        
+        .input-group { text-align: left; margin-bottom: 20px; }
+        .input-group label { display: block; font-size: 14px; color: #2d3436; font-weight: 600; margin-bottom: 8px; }
+        
+        select { 
+            width: 100%; 
+            padding: 14px; 
+            font-size: 16px; 
+            border-radius: 12px; 
+            border: 1px solid #dfe6e9; 
+            background-color: #f8fafc;
+            font-family: 'Poppins', sans-serif;
+            color: #2d3436;
+            outline: none;
+            transition: 0.2s;
+        }
+        select:focus { border-color: #0984e3; box-shadow: 0 0 0 3px rgba(9,132,227,0.1); }
+        
+        .dish-menu {
+            background: #f8fafc;
+            padding: 15px 20px;
+            border-radius: 16px;
+            border: 1px solid #dfe6e9;
+            margin-bottom: 25px;
+            text-align: left;
+        }
+        
+        .dish-item { 
+            display: flex; 
+            align-items: center; 
+            margin: 12px 0; 
+            font-size: 16px;
+            color: #2d3436;
+        }
+        
+        /* Making checkboxes massive for mobile thumbs */
+        .dish-item input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            margin-right: 15px;
+            accent-color: #0984e3; 
+            cursor: pointer;
+        }
+
+        .btn { 
+            width: 100%; 
+            padding: 16px; 
+            font-size: 16px; 
+            font-weight: 600; 
+            color: white; 
+            border: none; 
+            border-radius: 14px; 
+            cursor: pointer; 
+            transition: all 0.2s ease;
+            font-family: 'Poppins', sans-serif;
+        }
+        .btn-submit { 
+            background-color: #0984e3; 
+            margin-bottom: 12px; 
+            box-shadow: 0 4px 15px rgba(9,132,227,0.3); 
+        }
+        .btn-submit:active { transform: scale(0.97); }
+        
+        .btn-skip { 
+            background-color: #d63031; 
+            box-shadow: 0 4px 15px rgba(214,48,49,0.3); 
+        }
+        .btn-skip:active { transform: scale(0.97); }
+        
+        #success-message { display: none; padding: 20px 0; }
+        .success-icon { font-size: 60px; margin-bottom: 10px; }
+        .success-text { color: #00b894; font-size: 20px; font-weight: 600; margin-bottom: 10px; }
+        #saved-items { color: #636e72; font-size: 15px; background: #f8fafc; padding: 15px; border-radius: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div id="main-content">
+            <h1>🍽️ OptiMeal</h1>
+            <p id="student-date" style="text-align: center; font-weight: bold; color: #2c3e50;"></p>
+
+
+            <p class="subtitle">Select your food to prevent waste.</p>
+
+           <div class="input-group">
+                <label for="meal-selector">Which meal are you confirming?</label>
+                <select id="meal-selector">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner" selected>Dinner</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <p style="display: block; font-size: 14px; color: #2d3436; font-weight: 600; margin-bottom: 8px; margin-top: 0;">Today's Menu Options:</p>
+                <div class="dish-menu" id="dish-list">
+                    <p style="text-align:center; color:#666; margin:0;">Loading menu...</p>
+                </div>
+            </div>
+
+            <button class="btn btn-submit" id="btn-submit">✅ Confirm My Plate</button>
+            <button class="btn btn-skip" id="btn-skip">🚫 Skip Entire Meal</button>
+        </div>
+
+        <div id="success-message">
+            <div class="success-icon">✨</div>
+            <div class="success-text">Plate Confirmed!</div>
+            <p id="saved-items"></p>
+            <p style="color: #b2bec3; font-size: 13px; margin-top: 20px;">You can now close this app.</p>
+        </div>
+
+    </div>
+
+    
+      <script>
+        // Set the live date for the student view
+const dateOptions = { weekday: 'long', month: 'short', day: 'numeric' };
+document.getElementById('student-date').innerText = new Date().toLocaleDateString('en-IN', dateOptions);
+
+
+        const mealSelector = document.getElementById("meal-selector");
+        const dishList = document.getElementById("dish-list");
+        const btnSubmit = document.getElementById("btn-submit");
+        const btnSkip = document.getElementById("btn-skip");
+        const mainContent = document.getElementById("main-content");
+        const successMessage = document.getElementById("success-message");
+        const savedItemsText = document.getElementById("saved-items");
+
+        function fetchMenu() {
+            const currentMeal = mealSelector.value;
+            dishList.innerHTML = `<p style="text-align:center; color:#666; margin:0;">Fetching data...</p>`;
+            
+            fetch('/get_menu/' + currentMeal)
+                .then(response => response.json())
+                .then(data => {
+                    dishList.innerHTML = ""; 
+                    let hasItems = false;
+                    
+                    data.items.forEach((item, index) => {
+                        if (item && item !== "Not Set") {
+                            hasItems = true;
+                            dishList.innerHTML += `
+                                <label class="dish-item">
+                                    <input type="checkbox" class="dish-checkbox" value="${item}" checked>
+                                    ${item}
+                                </label>
+                            `;
+                        }
+                    });
+
+                    if (!hasItems) {
+                        dishList.innerHTML = `<p style="text-align:center; color:#d63031; margin:0;">No menu published yet.</p>`;
+                    }
+                });
+        }
+
+        mealSelector.addEventListener("change", fetchMenu);
+        fetchMenu(); 
+
+        // 4. Handle the "Confirm" Button (LOCK ARMED 🛡️)
+        btnSubmit.addEventListener("click", function() {
+            const currentMeal = mealSelector.value;
+            const todayDate = new Date().toLocaleDateString();
+            const lockKey = currentMeal + "_" + todayDate;
+
+            // --- CHECKING THE LOCK ---
+            if (localStorage.getItem(lockKey)) {
+                alert("⚠️ Hold up! You already confirmed your plate for " + currentMeal + " today!");
+                return; 
+            }
+
+            let selectedDishes = [];
+            let allCheckboxes = document.querySelectorAll(".dish-checkbox");
+            let votes = [0, 0, 0];
+            
+            allCheckboxes.forEach((box, index) => {
+                if (box.checked) {
+                    selectedDishes.push(box.value);
+                    votes[index] = 1; 
+                }
+            });
+
+            if (selectedDishes.length === 0) {
+                alert("Please select at least one dish, or click 'Skip Entire Meal'.");
+                return;
+            }
+
+            fetch('/submit_plate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    meal: currentMeal,
+                    i1: votes[0],
+                    i2: votes[1],
+                    i3: votes[2]
+                })
+            }).then(response => response.json()).then(data => {
+                
+                // --- TURNING THE KEY ---
+                localStorage.setItem(lockKey, "true"); 
+                
+                mainContent.style.display = "none";
+                successMessage.style.display = "block";
+                savedItemsText.innerHTML = "<strong>You selected:</strong><br><br>" + selectedDishes.join("<br>");
+            });
+        });
+
+        // 5. Handle the "Skip" Button (LOCK ARMED 🛡️)
+        btnSkip.addEventListener("click", function() {
+            const currentMeal = mealSelector.value;
+            const todayDate = new Date().toLocaleDateString();
+            const lockKey = currentMeal + "_" + todayDate;
+
+            // --- CHECKING THE LOCK ---
+            if (localStorage.getItem(lockKey)) {
+                alert("⚠️ Hold up! You already submitted a response for " + currentMeal + " today!");
+                return;
+            }
+
+            fetch('/submit_plate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    meal: currentMeal,
+                    i1: 0,
+                    i2: 0,
+                    i3: 0
+                })
+            }).then(response => response.json()).then(data => {
+                
+                // --- TURNING THE KEY ---
+                localStorage.setItem(lockKey, "true"); 
+                
+                mainContent.style.display = "none";
+                successMessage.style.display = "block";
+                savedItemsText.innerHTML = "<strong>You selected:</strong><br><br>Skipped Meal <br><span style='font-size:12px; color:#0984e3;'>(Thank you for reducing waste!)</span>";
+            });
+        });
+    </script>  
+</body>
+</html>

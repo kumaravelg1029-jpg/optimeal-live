@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptiMeal - Warden Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; align-items: flex-start; height: 100vh; margin: 0; padding-top: 50px; }
+        .container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+        .card { background-color: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 320px; }
+        h2 { color: #333; text-align: center; margin-top: 0; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; color: #555; }
+        .input-group input, .input-group select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; color: white; transition: 0.2s; }
+        .btn:active { transform: scale(0.98); }
+        .btn-publish { background-color: #007bff; margin-bottom: 10px;}
+        .btn-refresh { background-color: #28a745; margin-top: 15px; }
+        #success-message { display: none; text-align: center; color: #28a745; font-weight: bold; margin-top: 15px; }
+        .stat-box { background-color: #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; font-size: 18px; }
+        .stat-box span { font-weight: bold; color: #007bff; }
+        /* NEW AI STYLING */
+        .ai-box { background-color: #d4edda; border: 2px solid #28a745; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        .ai-title { margin: 0; color: #155724; font-size: 18px; font-weight: bold; }
+        .ai-number { margin: 5px 0 0 0; font-size: 28px; font-weight: bold; color: #155724; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h2>👨‍🍳 Update Menu</h2>
+            <h3 id="admin-date" style="color: #555; text-align: center; margin-bottom: 20px;"></h3>
+            <div class="input-group">
+                <label>Select Meal</label>
+                <select id="meal-type">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner" selected>Dinner</option>
+                </select>
+            </div>
+            <div class="input-group"><label>Item 1</label><input type="text" id="item-1" placeholder="e.g., Chapathi"></div>
+            <div class="input-group"><label>Item 2</label><input type="text" id="item-2" placeholder="e.g., Noodles"></div>
+            <div class="input-group"><label>Item 3</label><input type="text" id="item-3" placeholder="e.g., Paneer"></div>
+            <button id="btn-publish" class="btn btn-publish">📤 Publish Menu</button>
+            <div id="success-message">✅ Menu Updated!</div>
+        </div>
+
+        <div class="card">
+            <h2>📊 Live Plate Count</h2>
+            <h4 id="admin-date" style="color: #555; text-align: center; margin-bottom: 20px;"></h4>
+
+            <p style="text-align:center; color:#666; font-size:14px;">Students confirmed for <b id="display-meal">Dinner</b>:</p>
+            
+            <div id="live-stats">
+                <p style="text-align:center;">Loading stats...</p>
+            </div>
+
+            <button id="btn-refresh" class="btn btn-refresh">🔄 Refresh Counts</button>
+        </div>
+    </div>
+
+    <script>
+        // Automatically fetch and format today's date
+const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+document.getElementById('admin-date').innerText = new Date().toLocaleDateString('en-IN', dateOptions);
+
+
+
+        const mealType = document.getElementById("meal-type");
+        const btnPublish = document.getElementById("btn-publish");
+        const liveStats = document.getElementById("live-stats");
+        const btnRefresh = document.getElementById("btn-refresh");
+
+        btnPublish.addEventListener("click", function() {
+            const meal = mealType.value;
+            const d1 = document.getElementById("item-1").value;
+            const d2 = document.getElementById("item-2").value;
+            const d3 = document.getElementById("item-3").value;
+
+            if(!d1 || !d2 || !d3) { alert("Please fill all 3 items!"); return; }
+
+            fetch('/update_menu', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({meal: meal, item1: d1, item2: d2, item3: d3})
+            }).then(() => {
+                document.getElementById("success-message").style.display = "block";
+                setTimeout(() => document.getElementById("success-message").style.display = "none", 3000);
+                fetchLiveCounts(); 
+            });
+        });
+
+        function fetchLiveCounts() {
+            const meal = mealType.value;
+            document.getElementById("display-meal").innerText = meal.charAt(0).toUpperCase() + meal.slice(1);
+            liveStats.innerHTML = `<p style="text-align:center;">Fetching live data...</p>`;
+
+            fetch('/get_menu/' + meal).then(res => res.json()).then(menuData => {
+                fetch('/get_counts/' + meal).then(res => res.json()).then(countData => {
+                    
+                    // 1. ADD THE NEW AI PREDICTION BOX FIRST
+                    liveStats.innerHTML = `
+                        <div class="ai-box">
+                            <p class="ai-title">🤖 AI Predicts Total Cooked:</p>
+                            <p class="ai-number">${countData.ai_prediction} Plates</p>
+                            <p style="margin:0; font-size:12px; color:#155724;">(Based on ${countData.total_confirms} App Confirms)</p>
+                        </div>
+                    `; 
+
+                    // 2. ADD THE REGULAR DB COUNTS UNDERNEATH IT
+                    for(let i = 0; i < 3; i++) {
+                        if(menuData.items[i] && menuData.items[i] !== "Not Set") {
+                            liveStats.innerHTML += `
+                                <div class="stat-box">
+                                    ${menuData.items[i]} <span>${countData.counts[i]} Plates</span>
+                                </div>
+                            `;
+                        }
+                    }
+                });
+            });
+        }
+
+        mealType.addEventListener("change", fetchLiveCounts);
+        btnRefresh.addEventListener("click", fetchLiveCounts);
+        fetchLiveCounts(); 
+    </script>
+</body>
+</html>
